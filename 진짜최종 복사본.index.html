@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>후-하 | 가장 쉬운 마음챙김</title>
+    <style>
+        :root {
+            --bg-color: #FFF9E3;
+            --main-obj: rgba(255, 217, 102, 0.7);
+            --text-color: #444;
+            --accent-color: #F4B400;
+            --sidebar-bg: rgba(255, 255, 255, 0.7);
+        }
+
+        body.dark-mode {
+            --bg-color: #1A1C2C;
+            --main-obj: rgba(100, 149, 237, 0.6);
+            --text-color: #EEE;
+            --accent-color: #82AAFF;
+            --sidebar-bg: rgba(0, 0, 0, 0.5);
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: var(--bg-color); color: var(--text-color);
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            overflow: hidden; display: flex; align-items: center; justify-content: center;
+            transition: background-color 2s ease;
+        }
+
+        /* 1. 헤더: 절대 가려지지 않고 선명하게 */
+        .header { 
+            position: absolute; top: 8%; text-align: center; 
+            z-index: 9999; pointer-events: none; transition: 0.5s; 
+        }
+        .header h1 { margin: 0; font-size: 3.5rem; color: var(--accent-color); letter-spacing: 5px; }
+        .header p { margin: 5px 0; font-size: 1.2rem; font-weight: bold; }
+
+        /* 2. 사이드바 */
+        .sidebar {
+            position: absolute; right: 25px; display: flex; flex-direction: column;
+            gap: 12px; align-items: flex-end; z-index: 10000;
+        }
+
+        .top-control-group { display: flex; align-items: center; gap: 15px; }
+
+        .control-item {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--sidebar-bg); padding: 10px 18px;
+            border-radius: 25px; cursor: pointer; border: none;
+            transition: 0.3s; font-size: 0.9rem; color: var(--text-color);
+            backdrop-filter: blur(10px);
+        }
+        .control-item:hover { transform: translateX(-5px); background: white; }
+        .control-item select { background: transparent; border: none; color: inherit; font-size: inherit; cursor: pointer; outline: none; }
+
+        #stop-btn {
+            background: rgba(255, 100, 100, 0.2);
+            color: #FF6B6B; border: 1px solid rgba(255, 100, 100, 0.3);
+            padding: 10px 20px; border-radius: 20px; cursor: pointer;
+            font-size: 0.9rem; font-weight: bold; transition: 0.3s; visibility: hidden;
+        }
+        #stop-btn:hover { background: #FF6B6B; color: white; }
+
+        .hourglass-box {
+            width: 30px; height: 45px; border: 2px solid var(--accent-color);
+            border-radius: 6px; overflow: hidden; position: relative; background: rgba(255,255,255,0.2);
+        }
+        #sand-top { position: absolute; top: 0; width: 100%; height: 100%; background: var(--accent-color); transform-origin: bottom; transition: transform linear; }
+        #sand-bottom { position: absolute; bottom: 0; width: 100%; height: 0%; background: var(--accent-color); transition: height linear; }
+
+        /* 3. 젤리 오브제 (테두리 및 잔상 완벽 제거) */
+        #visual-guide {
+            width: 250px; height: 250px; background-color: var(--main-obj);
+            transition: all 3s ease-in-out; 
+            border: none !important; outline: none !important;
+            box-shadow: none !important;
+            z-index: 1; will-change: transform;
+        }
+        .mode-jelly { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; animation: morph 10s infinite alternate; }
+        .mode-circle { border-radius: 50%; }
+        .mode-bar { width: 420px !important; height: 22px !important; border-radius: 11px; }
+
+        @keyframes morph {
+            0% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+            100% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+        }
+
+        .inhale { transform: scale(3.0); filter: blur(5px); }
+        .exhale { transform: scale(1.0); filter: blur(0px); }
+
+        /* 4. 자막 & 시작 버튼 */
+        #cue-text { position: absolute; bottom: 12%; font-size: 2.2rem; font-weight: 900; opacity: 0; transition: 1s; z-index: 9999; }
+        #start-btn { padding: 25px 90px; font-size: 1.8rem; border: none; border-radius: 60px; background: var(--accent-color); color: white; cursor: pointer; z-index: 10001; transition: 0.3s; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        #start-btn:hover { transform: scale(1.05); }
+
+        .hidden { display: none !important; }
+        .final-point { transform: scale(0) !important; opacity: 0; transition: 2s; }
+    </style>
+</head>
+<body>
+
+    <div class="header" id="header">
+        <h1>후-하</h1>
+        <p>가장 쉬운 마음챙김, 숨쉬는 후-하</p>
+    </div>
+
+    <div class="sidebar">
+        <div class="top-control-group">
+            <button id="stop-btn" onclick="endSession('잠시 숨을 고른 당신, 충분히 잘하셨습니다.')">그만하기</button>
+            <div class="hourglass-box" id="timer-ui" style="visibility: hidden;">
+                <div id="sand-top"></div>
+                <div id="sand-bottom"></div>
+            </div>
+        </div>
+        
+        <div class="control-item">⏳ <select id="time-select"><option value="60">1분 명상</option><option value="180">3분 명상</option><option value="300">5분 명상</option></select></div>
+        <div class="control-item" onclick="toggleTheme()">🌓 테마 전환</div>
+        <div class="control-item">🎨 <select id="mode-select"><option value="mode-jelly">젤리</option><option value="mode-circle">원형</option><option value="mode-bar">수평 바</option></select></div>
+        <a href="https://www.youtube.com/@%EC%9C%A0%EC%97%B0%ED%95%9C%EC%97%90%EB%93%80" target="_blank" style="text-decoration:none;">
+            <div class="control-item" style="background: var(--accent-color); color: white; font-weight:bold;">🌱 유연한에듀</div>
+        </a>
+    </div>
+
+    <div id="visual-guide" class="mode-jelly hidden"></div>
+    <p id="cue-text"></p>
+    <div id="start-area"><button id="start-btn">START</button></div>
+
+    <script>
+        const body = document.body;
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const guide = document.getElementById('visual-guide');
+        const cue = document.getElementById('cue-text');
+        const header = document.getElementById('header');
+        const timerUi = document.getElementById('timer-ui');
+        const sandTop = document.getElementById('sand-top');
+        const sandBottom = document.getElementById('sand-bottom');
+
+        let breathInterval;
+        let timerTimeout;
+
+        function toggleTheme() { body.classList.toggle('dark-mode'); }
+
+        function endSession(message = "평온한 시간 보내셨나요?") {
+            clearInterval(breathInterval);
+            clearTimeout(timerTimeout);
+            cue.innerText = message;
+            cue.style.opacity = 1;
+            guide.classList.add('final-point');
+            stopBtn.style.visibility = "hidden";
+            header.style.opacity = 1;
+            setTimeout(() => { location.reload(); }, 4000);
+        }
+
+        startBtn.onclick = () => {
+            const totalTime = parseInt(document.getElementById('time-select').value);
+            guide.className = document.getElementById('mode-select').value;
+            
+            document.getElementById('start-area').classList.add('hidden');
+            header.style.opacity = "0.8"; // 선명하게 유지
+            timerUi.style.visibility = "visible";
+            stopBtn.style.visibility = "visible";
+            guide.classList.remove('hidden');
+            cue.style.opacity = 1;
+
+            sandTop.style.transition = `transform ${totalTime}s linear`;
+            sandBottom.style.transition = `height ${totalTime}s linear`;
+            setTimeout(() => { sandTop.style.transform = 'scaleY(0)'; sandBottom.style.height = '100%'; }, 100);
+
+            const runCycle = () => {
+                guide.classList.add('inhale'); guide.classList.remove('exhale'); cue.innerText = "숨을 들이마십니다";
+                setTimeout(() => { guide.classList.add('exhale'); guide.classList.remove('inhale'); cue.innerText = "숨을 내쉽니다"; }, 3000);
+            };
+            runCycle();
+            breathInterval = setInterval(runCycle, 6000);
+            timerTimeout = setTimeout(() => { endSession(); }, totalTime * 1000);
+        };
+    </script>
+</body>
+</html>
